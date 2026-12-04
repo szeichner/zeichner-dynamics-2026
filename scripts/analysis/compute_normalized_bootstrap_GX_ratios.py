@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import linregress
 
-BASE = '/Users/sarahzeichner/Documents/Berkeley/Soil OM complexity /claude/'
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 METAB_DIR = os.path.join(BASE, 'data', 'metabolomics')
 OUT_DIR = os.path.join(BASE, 'data', 'derived')
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -38,14 +38,14 @@ C13_ADDED = {'GLUCOSE': 5.16, 'XYLOSE': 1.79, 'CELLULOSE': 8.89}
 
 N_CARBONS = {
     'PYR': 3, 'LAT': 3, 'Cit': 6, 'aKG': 5, 'Suc': 4,
-    'Fum': 4, 'Mal': 4, 'Asp': 4, 'GLUM': 5, 'AGLUM': 7
+    'Fum': 4, 'Mal': 4, 'Asp': 4, 'GLUM': 5, 'NAA': 5
 }
 
 METABOLITE_NAMES = {
     'PYR': 'Pyruvate', 'LAT': 'Lactate', 'Cit': 'Citrate',
     'aKG': 'α-Ketoglutarate', 'Suc': 'Succinate', 'Fum': 'Fumarate',
     'Mal': 'Malate', 'Asp': 'Aspartate', 'GLUM': 'Glutamate',
-    'AGLUM': 'N-Acetylglutamate'
+    'NAA': 'N-Acetyl-alanine'
 }
 
 TREATMENTS_INFO = {
@@ -127,7 +127,7 @@ def compute_slope(tp_vals, max_hours=72):
     return slope
 
 
-def bootstrap_ratio(g_tp_vals, x_tp_vals, n_boot, rng, normalize=False):
+def bootstrap_ratio(g_tp_vals, x_tp_vals, n_boot, rng, normalize=False, slope_pairs=None):
     """
     Bootstrap G/X rate ratio.
     For each iteration, resample replicates within each timepoint (with replacement),
@@ -155,56 +155,8 @@ def bootstrap_ratio(g_tp_vals, x_tp_vals, n_boot, rng, normalize=False):
         g_slope = compute_slope(g_resampled)
         x_slope = compute_slope(x_resampled)
 
-        if normalize:
-            g_slope /= C13_ADDED['GLUCOSE']
-            x_slope /= C13_ADDED['XYLOSE']
-
-        if x_slope != 0 and not np.isnan(x_slope) and not np.isnan(g_slope):
-            ratios.append(g_slope / x_slope)
-
-    return np.array(ratios)
-
-
-def bootstrap_tca_aggregate(treatment_data_g, treatment_data_x, n_boot, rng, normalize=False):
-    """
-    Bootstrap G/X ratio on aggregate TCA labeling.
-    For each iteration, resample replicates within each timepoint for each metabolite,
-    compute the mean fractional labeling across TCA metabolites at each timepoint,
-    then compute slope.
-    """
-    # Get union of timepoints across all TCA metabolites for each treatment
-    all_tps_g = set()
-    all_tps_x = set()
-    for metab in TCA_METABOLITES:
-        all_tps_g.update(treatment_data_g[metab].keys())
-        all_tps_x.update(treatment_data_x[metab].keys())
-    # Use only timepoints present in all metabolites
-    common_tps_g = sorted(all_tps_g.intersection(*[set(treatment_data_g[m].keys()) for m in TCA_METABOLITES]))
-    common_tps_x = sorted(all_tps_x.intersection(*[set(treatment_data_x[m].keys()) for m in TCA_METABOLITES]))
-
-    ratios = []
-    for _ in range(n_boot):
-        # For each timepoint, resample and average across metabolites
-        g_agg = {}
-        for tp in common_tps_g:
-            metab_means = []
-            for metab in TCA_METABOLITES:
-                vals = treatment_data_g[metab][tp]
-                idx = rng.integers(0, len(vals), size=len(vals))
-                metab_means.append(np.mean([vals[i] for i in idx]))
-            g_agg[tp] = [np.mean(metab_means)]  # single aggregated value
-
-        x_agg = {}
-        for tp in common_tps_x:
-            metab_means = []
-            for metab in TCA_METABOLITES:
-                vals = treatment_data_x[metab][tp]
-                idx = rng.integers(0, len(vals), size=len(vals))
-                metab_means.append(np.mean([vals[i] for i in idx]))
-            x_agg[tp] = [np.mean(metab_means)]
-
-        g_slope = compute_slope(g_agg)
-        x_slope = compute_slope(x_agg)
+        if slope_pairs is not None:
+            slope_pairs.append((g_slope, x_slope))
 
         if normalize:
             g_slope /= C13_ADDED['GLUCOSE']
@@ -214,6 +166,36 @@ def bootstrap_tca_aggregate(treatment_data_g, treatment_data_x, n_boot, rng, nor
             ratios.append(g_slope / x_slope)
 
     return np.array(ratios)
+
+
+def tca_bootstrap_slopes(treatment, metric, rng):
+    """Resample whole biological samples at each harvest, retaining all five metabolites."""
+    records = []
+    for metabolite in TCA_METABOLITES:
+        values, replicates = load_per_replicate_data(treatment, metabolite, metric)
+        for hour, harvest in values.items():
+            if hour <= 72:
+                records.extend((hour, rep, metabolite, value)
+                               for rep, value in zip(replicates[hour], harvest))
+    samples = pd.DataFrame(records, columns=['hour', 'replicate', 'metabolite', 'value'])
+    wide = samples.pivot(index=['hour', 'replicate'], columns='metabolite', values='value')
+    if wide.isna().any().any() or set(wide.columns) != set(TCA_METABOLITES):
+        raise ValueError(f'Incomplete aggregate TCA measurements for {treatment}')
+    harvest_means = []
+    times = []
+    for hour, group in wide.mean(axis=1).groupby(level='hour'):
+        times.append(hour)
+        harvest_means.append(rng.choice(group.to_numpy(), (N_BOOT, len(group))).mean(axis=1))
+    x = np.log10(times)
+    centered = x - x.mean()
+    return centered @ np.array(harvest_means) / np.sum(centered ** 2)
+
+
+def tca_ratios(metric):
+    rng = np.random.default_rng(SEED)
+    glucose = tca_bootstrap_slopes('GLUCOSE', metric, rng)
+    xylose = tca_bootstrap_slopes('XYLOSE', metric, rng)
+    return glucose[xylose != 0] / xylose[xylose != 0]
 
 
 # =============================================================================
@@ -228,12 +210,8 @@ print()
 rng = np.random.default_rng(SEED)
 
 results = []
+s11_rows = []
 
-# Store per-metabolite data for TCA aggregate
-tca_data_g_frac = {}
-tca_data_x_frac = {}
-tca_data_g_m0 = {}
-tca_data_x_m0 = {}
 
 for metab_code in N_CARBONS:
     name = METABOLITE_NAMES[metab_code]
@@ -251,13 +229,6 @@ for metab_code in N_CARBONS:
         print(f"  {metab_code}: skipping (no data)")
         continue
 
-    # Store for TCA aggregate
-    if metab_code in TCA_METABOLITES:
-        tca_data_g_frac[metab_code] = g_frac
-        tca_data_x_frac[metab_code] = x_frac
-        tca_data_g_m0[metab_code] = g_m0
-        tca_data_x_m0[metab_code] = x_m0
-
     # Point estimates
     g_slope_frac = compute_slope(g_frac)
     x_slope_frac = compute_slope(x_frac)
@@ -270,9 +241,22 @@ for metab_code in N_CARBONS:
     norm_frac_ratio = (g_slope_frac / C13_ADDED['GLUCOSE']) / (x_slope_frac / C13_ADDED['XYLOSE']) if x_slope_frac != 0 else np.nan
 
     # Bootstrap: raw fractional
-    boot_raw = bootstrap_ratio(g_frac, x_frac, N_BOOT, rng, normalize=False)
+    slope_pairs = []
+    boot_raw = bootstrap_ratio(g_frac, x_frac, N_BOOT, rng, slope_pairs=slope_pairs)
     raw_median = np.median(boot_raw)
     raw_lo, raw_hi = np.percentile(boot_raw, [2.5, 97.5])
+
+    slopes = np.asarray(slope_pairs)
+    x_low, x_high = np.percentile(slopes[:, 1], [2.5, 97.5])
+    estimable = x_low * x_high > 0
+    s11_rows.append({
+        'metabolite': metab_code, 'glucose_slope': g_slope_frac, 'xylose_slope': x_slope_frac,
+        'p_G_greater_X': np.mean(slopes[:, 0] > slopes[:, 1]),
+        'GX_ratio_median': round(raw_median, 2) if estimable else np.nan,
+        'CI_lo_2.5pct': round(raw_lo, 2) if estimable else np.nan,
+        'CI_hi_97.5pct': round(raw_hi, 2) if estimable else np.nan,
+        'significant': ('yes' if raw_lo > 1 or raw_hi < 1 else 'no') if estimable else 'not estimable',
+    })
 
     # Bootstrap: normalized fractional
     boot_norm = bootstrap_ratio(g_frac, x_frac, N_BOOT, rng, normalize=True)
@@ -308,9 +292,9 @@ for metab_code in N_CARBONS:
 
 # TCA aggregate
 print("\nComputing TCA aggregate...")
-boot_tca_raw = bootstrap_tca_aggregate(tca_data_g_frac, tca_data_x_frac, N_BOOT, rng, normalize=False)
-boot_tca_norm = bootstrap_tca_aggregate(tca_data_g_frac, tca_data_x_frac, N_BOOT, rng, normalize=True)
-boot_tca_old = bootstrap_tca_aggregate(tca_data_g_m0, tca_data_x_m0, N_BOOT, rng, normalize=False)
+boot_tca_raw = tca_ratios('fractional')
+boot_tca_norm = boot_tca_raw * C13_ADDED['XYLOSE'] / C13_ADDED['GLUCOSE']
+boot_tca_old = tca_ratios('1minusM0')
 
 tca_raw_med = np.median(boot_tca_raw)
 tca_raw_lo, tca_raw_hi = np.percentile(boot_tca_raw, [2.5, 97.5])
@@ -340,6 +324,7 @@ results.append({
 # Save results
 df = pd.DataFrame(results)
 out_path = os.path.join(OUT_DIR, 'normalized_bootstrap_GX_ratios.tsv')
+pd.DataFrame(s11_rows).to_csv(os.path.join(BASE, 'tables', 'TableS11_GX_bootstrap_rate_ratios.tsv'), sep='\t', index=False)
 df.to_csv(out_path, sep='\t', index=False)
 print(f"\nSaved results to {out_path}")
 

@@ -8,5 +8,5 @@ Fum	Fumarate	4	4.26	3.5	5.26	True	6.09	4.91	7.51	True	2.11	1.72	2.62	True
 Mal	Malate	4	4.73	4.02	5.81	True	7.25	6.09	9.14	True	2.51	2.11	3.15	True
 Asp	Aspartate	4	10.06	4.7	17.31	True	36.09	19.25	59.67	True	12.54	6.68	20.89	True
 GLUM	Glutamate	5	2.43	0.94	5.25	False	3.91	2.62	5.51	True	1.36	0.91	1.91	False
-AGLUM	N-Acetylglutamate	7	2.18	1.27	3.04	True	2.74	-0.56	6.09	False	0.95	-0.16	2.1	False
-TCA_agg	TCA aggregate	0	5.65	4.88	6.88	True	9.56	7.71	14.23	True	3.32	2.67	4.83	True
+NAA	N-Acetyl-alanine	5	8.99	7.26	11.87	True	21.76	16.82	29.94	True	7.57	5.85	10.28	True
+TCA_agg	TCA aggregate	0	5.64	4.7	7.33	True	9.57	7.25	15.83	True	3.32	2.52	5.49	True

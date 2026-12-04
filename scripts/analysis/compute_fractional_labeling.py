@@ -11,21 +11,21 @@ import os
 import numpy as np
 import pandas as pd
 
-BASE = '/Users/sarahzeichner/Documents/Berkeley/Soil OM complexity /claude/'
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 METAB_DIR = os.path.join(BASE, 'data', 'metabolomics')
 OUT_DIR = os.path.join(BASE, 'data', 'derived')
 os.makedirs(OUT_DIR, exist_ok=True)
 
 N_CARBONS = {
     'PYR': 3, 'LAT': 3, 'Cit': 6, 'aKG': 5, 'Suc': 4,
-    'Fum': 4, 'Mal': 4, 'Asp': 4, 'GLUM': 5, 'AGLUM': 7
+    'Fum': 4, 'Mal': 4, 'Asp': 4, 'GLUM': 5, 'NAA': 5
 }
 
 METABOLITE_NAMES = {
     'PYR': 'Pyruvate', 'LAT': 'Lactate', 'Cit': 'Citrate',
     'aKG': 'α-Ketoglutarate', 'Suc': 'Succinate', 'Fum': 'Fumarate',
     'Mal': 'Malate', 'Asp': 'Aspartate', 'GLUM': 'Glutamate',
-    'AGLUM': 'N-Acetylglutamate'
+    'NAA': 'N-Acetyl-alanine'
 }
 
 TREATMENTS_INFO = {

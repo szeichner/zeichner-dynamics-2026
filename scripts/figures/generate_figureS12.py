@@ -372,7 +372,7 @@ print(f"Saved: {out_png}")
 # Save summary as Table S17 (per CLAUDE.md spec)
 # ============================================================================
 print("\nSaving Table S17 (functional category temporal similarity)...")
-out_tsv = os.path.join(TABLES_DIR, 'TableS17_functional_category_similarity.tsv')
+out_tsv = os.path.join(TABLES_DIR, 'functional_category_similarity.tsv')
 
 # Build the per-category similarity table
 table_rows = []

@@ -67,7 +67,7 @@ TIME_MAPPING = {
     168.0: 168.0, 336.0: 336.0, 672.0: 672.0,
 }
 TCA_METS = ['Cit', 'aKG', 'Suc', 'Fum', 'Mal']
-ALL_METS = ['Cit', 'aKG', 'Suc', 'Fum', 'Mal', 'Asp', 'GLUM', 'AGLUM']
+ALL_METS = ['PYR', 'LAT', 'Cit', 'aKG', 'Suc', 'Fum', 'Mal', 'Asp', 'GLUM', 'NAA']
 
 # ============================================================================
 # Functional category classifier (matches Figure S12 / S2)
@@ -597,8 +597,8 @@ iso_all = pd.concat([iso_g, iso_x, iso_c], ignore_index=True)
 m0 = iso_all[iso_all['isotopologue'] == 'M+0'].copy()
 m0['labeled_fraction'] = 1.0 - m0['isotopologue_fraction']
 iso_all = iso_all.merge(
-    m0[['sample_id', 'metabolite', 'labeled_fraction']],
-    on=['sample_id', 'metabolite'], how='left'
+    m0[['substrate', 'sample_id', 'metabolite', 'labeled_fraction']],
+    on=['substrate', 'sample_id', 'metabolite'], how='left', validate='many_to_one'
 )
 
 

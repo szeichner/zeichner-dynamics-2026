@@ -41,9 +41,9 @@ def blend_colors(c1, c2, alpha=0.5):
 
 def load_data():
     """Try to load table; fall back to hardcoded confirmed values."""
-    table_path = os.path.join(TABLES_DIR, 'TableS16_pairwise_DE_summary.tsv')
+    table_path = os.path.join(TABLES_DIR, 'TableS12_pairwise_DE_summary.tsv')
     if not os.path.exists(table_path):
-        table_path = os.path.join(TABLES_DIR, 'TableSX_pairwise_DE_summary.tsv')
+        table_path = os.path.join(TABLES_DIR, 'TableS12_pairwise_DE_summary.tsv')
 
     if os.path.exists(table_path):
         df = pd.read_csv(table_path, sep='\t')

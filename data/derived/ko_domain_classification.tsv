@@ -1,4 +1,4 @@
-ko_id	ko_description	mnemonic	domain
+ko_id	ko_description	mnemonic_k5	domain
 KO:K02280	pilus assembly protein CpaC	P_HEMI_LATE	Bacterial
 KO:K02453	general secretion pathway protein D	P_HEMI_LATE	Bacterial
 KO:K07277	outer membrane protein insertion porin family	P_HEMI_LATE	Bacterial

@@ -18,7 +18,7 @@ from matplotlib.lines import Line2D
 
 warnings.filterwarnings('ignore')
 
-BASE = '/Users/sarahzeichner/Documents/Berkeley/Soil OM complexity /claude/'
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 METAB_DIR = os.path.join(BASE, 'data', 'metabolomics')
 FIGURES_DIR = os.path.join(BASE, 'figures', 'output', 'log_xaxis')
 os.makedirs(FIGURES_DIR, exist_ok=True)
@@ -51,7 +51,7 @@ METABOLITES = [
     ('Mal',   'Malate',            '7\u00d7 [6, 9]', True),
     ('Asp',   'Aspartate',         '36\u00d7 [19, 60]', True),
     ('GLUM',  'Glutamate',         '4\u00d7 [3, 6]', True),
-    ('NAA',   'N-Acetyl-alanine',  '', False),
+    ('NAA',   'N-Acetyl-alanine',  '22× [17, 30]', True),
 ]
 
 TREATMENTS_INFO = {
@@ -65,7 +65,7 @@ TREATMENTS_INFO = {
 
 N_CARBONS = {
     'PYR': 3, 'LAT': 3, 'Cit': 6, 'aKG': 5, 'Suc': 4,
-    'Fum': 4, 'Mal': 4, 'Asp': 4, 'GLUM': 5, 'NAA': 3
+    'Fum': 4, 'Mal': 4, 'Asp': 4, 'GLUM': 5, 'NAA': 5
 }
 
 print("Loading metabolite data...")
@@ -81,7 +81,7 @@ def load_per_replicate(treatment, metab_code):
     if len(sub) == 0:
         return {}
     sample_cols = [c for c in frac.columns if c not in ['metabolite', 'isotopologue']]
-    nc = N_CARBONS.get(metab_code, 1)
+    nc = N_CARBONS[metab_code]
     weighted = sub[sample_cols].multiply(sub['isotopologue'].values, axis=0)
     frac_label = weighted.sum(axis=0) / nc
     stp = {str(r['sample']): float(r['timepoint']) for _, r in meta.iterrows()}

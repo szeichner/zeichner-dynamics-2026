@@ -5,7 +5,7 @@ intermediates and amino acids.
 
 Single-column figure (88 mm wide) showing mean fractional ¹³C labeling
 Σ(i × fᵢ) / nC averaged across all TCA intermediates (Cit, aKG, Suc, Fum,
-Mal) plus amino acids (Asp, GLUM, AGLUM), plotted over time.
+Mal) plus amino acids (Asp, GLUM, NAA), plotted over time.
 
 3 treatment lines with SEM shading. Categorical x-axis.
 
@@ -74,12 +74,12 @@ FIG_WIDTH = 88 * MM_TO_INCH
 FIG_HEIGHT = 70 * MM_TO_INCH
 
 # Metabolites to include in aggregate
-ALL_METS = ['Cit', 'aKG', 'Suc', 'Fum', 'Mal', 'Asp', 'GLUM', 'AGLUM']
+ALL_METS = ['Cit', 'aKG', 'Suc', 'Fum', 'Mal', 'Asp', 'GLUM', 'NAA']
 
 # Carbon atoms per metabolite (for fractional labeling)
 N_CARBONS = {
     'Cit': 6, 'aKG': 5, 'Suc': 4, 'Fum': 4, 'Mal': 4,
-    'Asp': 4, 'GLUM': 5, 'AGLUM': 7,
+    'Asp': 4, 'GLUM': 5, 'NAA': 5,
     'PYR': 3, 'LAT': 3,
 }
 

@@ -29,14 +29,14 @@ from scipy.interpolate import make_interp_spline
 
 warnings.filterwarnings('ignore')
 
-BASE = '/Users/sarahzeichner/Documents/Berkeley/Soil OM complexity /claude'
+BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PROGRAM_FILE = os.path.join(BASE, 'data/derived/kmeans_program_assignments.tsv')
 CO2_FILE = os.path.join(BASE, 'data/co2/sugar_experiment_CO2_mgC_withJarInfo.csv')
-QSIP_FILE = os.path.join(BASE, 'data/qSIP/output/tables/qsip_community_incorporation_efficiency.tsv')
-BIN_FILE = os.path.join(BASE, 'tables/output/abundance_bin_EAF_partition.tsv')
-METAB_DIR = os.path.join(BASE, 'data/metabolomics')
+QSIP_FILE = os.path.join(BASE, 'data/qSIP/output/qsip_community_incorporation_efficiency.tsv')
+BIN_FILE = os.path.join(BASE, 'tables/abundance_bin_EAF_partition.tsv')
+LABELING_FILE = os.path.join(BASE, 'data/derived/metabolite_fractional_labeling.tsv')
 OUT_DIR = os.path.join(BASE, 'figures/output/log_xaxis')
-CORR_OUT = os.path.join(BASE, 'tables/output/bin_program_correlations.tsv')
+CORR_OUT = os.path.join(OUT_DIR, 'bin_program_correlations.tsv')
 os.makedirs(OUT_DIR, exist_ok=True)
 
 FF = 'Arial'
@@ -56,11 +56,6 @@ MONO_LABELS = ['2h', '8h', '1d', '3d', '7d', '14d']
 HEMI_HOURS = [2, 8, 24, 72, 168, 336, 672]
 HEMI_LABELS = ['2h', '8h', '1d', '3d', '7d', '14d', '28d']
 
-TREAT_FILES = {
-    'GLUCOSE': ('GlucoseResults_ForIsoCor_res_isotopologue_fraction.csv', 'GlucoseMetadata.csv'),
-    'XYLOSE': ('XyloseResults_ForIsoCor_res_isotopologue_fraction.csv', 'XyloseMetadata.csv'),
-    'CELLULOSE': ('CelluloseResults_ForIsoCor_res_isotopologue_fraction.csv', 'CelluloseMetadata.csv'),
-}
 TREAT_SG = {'GLUCOSE': 'MONOMER', 'XYLOSE': 'MONOMER', 'CELLULOSE': 'HEMICELLULOSE'}
 PROG_ORDER = ['P_EARLY_MONO', 'P_LATE_MONO', 'P_HEMI']
 BIN_LABELS = ['>1%', '0.1-1%', '0.01-0.1%', '<0.01%']
@@ -155,22 +150,10 @@ def get_pooled_monomer_bin_trajectory(marker, bin_label, hours_list):
     return pooled
 
 print("Loading metabolomics...")
+labeling = pd.read_csv(LABELING_FILE, sep='\t')
 def load_metab(treat, met):
-    ff, mf = TREAT_FILES[treat]
-    frac = pd.read_csv(os.path.join(METAB_DIR, ff))
-    meta = pd.read_csv(os.path.join(METAB_DIR, mf))
-    m0 = frac[(frac.metabolite == met) & (frac.isotopologue == 0)]
-    if len(m0) == 0: return {}
-    sc = [c for c in frac.columns if c not in ['metabolite', 'isotopologue']]
-    vals = m0[sc].iloc[0]
-    stp = {str(r['sample']): float(r['timepoint']) for _, r in meta.iterrows()}
-    tp = {}
-    for s in sc:
-        if str(s) not in stp: continue
-        td = stp[str(s)]
-        if td == 0 or td not in METAB_TO_METAT: continue
-        tp.setdefault(METAB_TO_METAT[td], []).append(1.0 - float(vals[s]))
-    return {t: np.mean(v) for t, v in tp.items()}
+    rows = labeling[(labeling.treatment == treat) & (labeling.metabolite == met)]
+    return rows.set_index('timepoint_hours').mean_fractional_labeling.to_dict()
 
 def load_tca_agg(treat):
     agg = {}

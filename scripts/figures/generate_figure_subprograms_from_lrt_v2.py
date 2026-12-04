@@ -333,7 +333,7 @@ for prog in PROG_ORDER:
             print(f"    {n:4d}  {cat.replace(chr(10), ' ')}")
 
 # Save full table
-out_tsv = os.path.join(TABLES_DIR, 'TableS9_program_subcategory_assignments_v2.tsv')
+out_tsv = os.path.join(TABLES_DIR, 'subcategory_assignments_alternative.tsv')
 df_out = df.copy()
 df_out['subcategory_flat'] = df_out.subcategory.str.replace('\n', ' ')
 df_out.to_csv(out_tsv, sep='\t', index=False)

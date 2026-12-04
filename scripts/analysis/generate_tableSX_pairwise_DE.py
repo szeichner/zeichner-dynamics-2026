@@ -149,7 +149,7 @@ for t1, t2 in comparisons:
 
 # Save
 df = pd.DataFrame(results)
-out_path = os.path.join(OUT_DIR, 'TableSX_pairwise_DE_summary.tsv')
+out_path = os.path.join(OUT_DIR, 'TableS12_pairwise_DE_summary.tsv')
 df.to_csv(out_path, sep='\t', index=False)
 print(f"\nSaved: {out_path}")
 print("\nFirst 5 rows:")

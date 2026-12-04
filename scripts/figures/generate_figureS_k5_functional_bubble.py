@@ -54,7 +54,7 @@ print("Loading data...")
 assign = pd.read_csv(os.path.join(DERIVED_DIR, 'kmeans_program_assignments.tsv'), sep='\t')
 
 # Load subcategory assignments
-subcat = pd.read_csv(os.path.join(TABLES_DIR, 'TableS9_program_subcategory_assignments_v2.tsv'), sep='\t')
+subcat = pd.read_csv(os.path.join(TABLES_DIR, 'subcategory_assignments_alternative.tsv'), sep='\t')
 subcat_map = subcat[['ko_id', 'subcategory_flat']].drop_duplicates()
 assign = assign.merge(subcat_map, on='ko_id', how='left')
 assign['subcategory_flat'] = assign['subcategory_flat'].fillna('Other/diverse')

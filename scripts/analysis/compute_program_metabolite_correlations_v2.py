@@ -165,7 +165,7 @@ per_ko_df = pd.DataFrame(per_ko_rows)
 print(f"  {len(per_ko_df)} per-KO correlations computed")
 
 # Save per-KO detail
-per_ko_df.to_csv(os.path.join(DERIVED_DIR, 'program_metabolite_perKO_distributions.tsv'),
+per_ko_df.loc[per_ko_df.metabolite != 'AGLUM'].to_csv(os.path.join(DERIVED_DIR, 'program_metabolite_perKO_distributions.tsv'),
                  sep='\t', index=False)
 
 # Summarize per (program, metabolite, treatment)
@@ -204,7 +204,7 @@ for prog in PROG_ORDER:
             })
 
 summary_df = pd.DataFrame(summary_rows)
-summary_df.to_csv(os.path.join(DERIVED_DIR, 'program_metabolite_perKO_summary.tsv'),
+summary_df.loc[summary_df.metabolite != 'AGLUM'].to_csv(os.path.join(DERIVED_DIR, 'program_metabolite_perKO_summary.tsv'),
                   sep='\t', index=False)
 print(f"  {len(summary_df)} program-metabolite-treatment summaries")
 

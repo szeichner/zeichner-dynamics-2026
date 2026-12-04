@@ -18,11 +18,6 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Large binary files (tracked via Zenodo, not git)
-# Uncomment if needed:
-# *.RData
-# data/qSIP/output/*.tsv
-
 # Deprecated figures
 figures/output/deprecated/
 

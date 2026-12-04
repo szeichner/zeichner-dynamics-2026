@@ -1,4 +1,4 @@
-# Table S21. Hexose vs pentose catabolic transcript investment.
+# Table S15. Hexose vs pentose catabolic transcript investment.
 # Source: notebooks/13-pentose-transcription.ipynb
 # 45 samples (24 GLUCOSE + 21 XYLOSE) across 6 timepoints (2-336 h)
 # KO-level VST expression from DESeq2 (treatment + time_hours design)
